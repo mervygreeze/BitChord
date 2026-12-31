@@ -2355,6 +2355,12 @@ private fun LosslessOrStats(
             animated = false,
             modifier = modifier,
         )
+        nerdStats?.isLossless == true && nerdStats.isHiRes -> LosslessLabel(
+            text = "Dolby Atmos",
+            iconPainter = painterResource(Res.drawable.ic_dolby_atmos),
+            animated = true,
+            modifier = modifier,
+        )
         nerdStats?.isLossless == true -> LosslessLabel(
             // Same line Tidal, Qobuz and Apple Music draw it at — see
             // [NerdStats.Snapshot.isHiRes].
