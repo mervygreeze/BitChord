@@ -527,6 +527,7 @@ object AppSettings {
 
     /** Put the playing track's codec, bitrate and sample rate on the player. */
     val showNerdStats = MutableStateFlow(false)
+    val alwaysShowDolbyTag = MutableStateFlow(false)
 
     /**
      * The "Best Part" button on the player's artwork, which skips to the part of
@@ -1316,6 +1317,7 @@ object AppSettings {
         shuffleEnabled.value = prefs.getBoolean(KEY_SHUFFLE_ENABLED, false)
         repeatMode.value = prefs.getInt(KEY_REPEAT_MODE, Player.REPEAT_MODE_OFF)
         showNerdStats.value = prefs.getBoolean(KEY_NERD_STATS, false)
+        alwaysShowDolbyTag.value = prefs.getBoolean("always_show_dolby_tag", false)
         showBestPart.value = prefs.getBoolean(KEY_BEST_PART, true)
         showListenTogetherButton.value = prefs.getBoolean(KEY_LISTEN_TOGETHER_BUTTON, false)
         keepScreenOn.value = prefs.getBoolean(KEY_KEEP_SCREEN_ON, false)
@@ -1801,6 +1803,11 @@ object AppSettings {
     fun setPlaybackSpeed(value: Float) {
         playbackSpeed.value = value
         prefs.edit().putFloat(KEY_SPEED, value).apply()
+    }
+
+    fun setAlwaysShowDolbyTag(value: Boolean) {
+        alwaysShowDolbyTag.value = value
+        prefs.edit().putBoolean("always_show_dolby_tag", value).apply()
     }
 
     fun setShowNerdStats(value: Boolean) {

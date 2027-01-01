@@ -2323,7 +2323,14 @@ private fun LosslessOrStats(
     nerdStats: NerdStats.Snapshot?,
     modifier: Modifier = Modifier,
 ) {
+    val alwaysDolby by PlayerSettings.alwaysShowDolbyTag.collectAsStateWithLifecycle()
     when {
+        alwaysDolby -> LosslessLabel(
+            text = "Dolby Atmos",
+            iconPainter = painterResource(Res.drawable.ic_dolby_atmos),
+            animated = true,
+            modifier = modifier,
+        )
         // Still resolving — either the player itself is buffering, or a
         // module is still racing YouTube for this track in the background
         // (see [NerdStats.racingLossless]) even though YouTube already won

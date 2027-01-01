@@ -259,6 +259,7 @@ fun SettingsScreen(
     val dolbyAtmosSupported = DeviceCodecs.playsDolbyAtmos
     val spatialAudio by AppSettings.spatialAudio.collectAsStateWithLifecycle()
     val nerdStats by AppSettings.showNerdStats.collectAsStateWithLifecycle()
+    val alwaysDolby by AppSettings.alwaysShowDolbyTag.collectAsStateWithLifecycle()
     val bestPart by AppSettings.showBestPart.collectAsStateWithLifecycle()
     val listenTogetherButton by AppSettings.showListenTogetherButton.collectAsStateWithLifecycle()
     val keepScreenOn by AppSettings.keepScreenOn.collectAsStateWithLifecycle()
@@ -2277,6 +2278,21 @@ fun SettingsScreen(
                         )
                     },
                     onClick = { AppSettings.setShowBestPart(!bestPart) },
+                )
+            }
+            val alwaysDolbyTitle = stringResource(R.string.always_show_dolby_tag)
+            row(alwaysDolbyTitle, "dolby", "atmos", "badge") {
+                SettingsRow(
+                    icon = SfIcons.BarChart,
+                    title = alwaysDolbyTitle,
+                    subtitle = stringResource(R.string.always_show_dolby_tag_subtitle),
+                    trailing = {
+                        IosSwitch(
+                            checked = alwaysDolby,
+                            onCheckedChange = AppSettings::setAlwaysShowDolbyTag,
+                        )
+                    },
+                    onClick = { AppSettings.setAlwaysShowDolbyTag(!alwaysDolby) },
                 )
             }
             val showNerdStatsTitle = stringResource(R.string.show_nerd_stats)
