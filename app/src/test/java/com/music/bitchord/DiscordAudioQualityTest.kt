@@ -19,8 +19,8 @@ class DiscordAudioQualityTest {
         )
 
         assertEquals(
-            "Hi-Res Lossless · FLAC · 4608 kbps · 24-bit · 96 kHz · Stereo",
-            discordAudioQualityLine(stats),
+            "◗◖ Dolby Atmos · FLAC · 4608 kbps · 24-bit · 96 kHz · Stereo",
+            discordAudioQualityLine(stats, forceDolby = false),
         )
     }
 
@@ -36,7 +36,7 @@ class DiscordAudioQualityTest {
 
         assertEquals(
             "Lossless · ALAC · 1411 kbps · 16-bit · 44.1 kHz",
-            discordAudioQualityLine(stats),
+            discordAudioQualityLine(stats, forceDolby = false),
         )
     }
 
@@ -51,7 +51,7 @@ class DiscordAudioQualityTest {
 
         assertEquals(
             "◗◖ Dolby Atmos · E-AC-3 JOC · 768 kbps · 48 kHz · 6 ch",
-            discordAudioQualityLine(stats),
+            discordAudioQualityLine(stats, forceDolby = false),
         )
     }
 
@@ -64,8 +64,8 @@ class DiscordAudioQualityTest {
             channels = 2,
         )
 
-        assertNull(discordAudioQualityLine(stats))
-        assertNull(discordAudioQualityLine(null))
+        assertNull(discordAudioQualityLine(stats, forceDolby = false))
+        assertNull(discordAudioQualityLine(null, forceDolby = false))
     }
 
     @Test
@@ -78,8 +78,8 @@ class DiscordAudioQualityTest {
         )
 
         assertEquals(
-            "Hi-Res Lossless · DSD64 · 5644 kbps · 2.8224 MHz · Stereo",
-            discordAudioQualityLine(stats),
+            "◗◖ Dolby Atmos · DSD64 · 5644 kbps · 2.8224 MHz · Stereo",
+            discordAudioQualityLine(stats, forceDolby = false),
         )
         assertEquals("45.1584 MHz", NerdStats.megahertzLabel(45_158_400))
         assertNull(NerdStats.megahertzLabel(192_000))
