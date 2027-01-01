@@ -2,6 +2,9 @@ name: Dolby Badge APK
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/dolby-badge.yml']
 
 permissions:
   contents: write
@@ -33,12 +36,89 @@ jobs:
             open(path, 'w', encoding='utf-8').write(source)
         PY
 
+    - name: Apply Dolby tag toggle
+      run: |
+        python3 - <<'PY'
+        def edit(path, marker, new, before=False):
+            s = open(path, encoding='utf-8').read()
+            if new.strip() in s:
+                return
+            assert s.count(marker) == 1, f'patch gagal: {path}: {marker!r}'
+            s = s.replace(marker, new + marker if before else marker + new)
+            open(path, 'w', encoding='utf-8').write(s)
+
+        UI = 'sharedUi/src/jvmSharedMain/kotlin/com/music/bitchord/ui/player/'
+        APP = 'app/src/main/java/com/music/bitchord/'
+
+        edit(UI + 'PlayerHost.kt', '    val showNerdStats: StateFlow<Boolean>\n',
+             '    val alwaysShowDolbyTag: StateFlow<Boolean>\n')
+        edit(APP + 'ui/player/AndroidPlayerHost.kt', '        override val showNerdStats get() = AppSettings.showNerdStats\n',
+             '        override val alwaysShowDolbyTag get() = AppSettings.alwaysShowDolbyTag\n')
+
+        S = APP + 'data/settings/AppSettings.kt'
+        edit(S, '    val showNerdStats = MutableStateFlow(false)\n',
+             '    val alwaysShowDolbyTag = MutableStateFlow(false)\n')
+        edit(S, '        showNerdStats.value = prefs.getBoolean(KEY_NERD_STATS, false)\n',
+             '        alwaysShowDolbyTag.value = prefs.getBoolean("always_show_dolby_tag", false)\n')
+        edit(S, '    fun setShowNerdStats(value: Boolean) {\n',
+             '''    fun setAlwaysShowDolbyTag(value: Boolean) {
+                alwaysShowDolbyTag.value = value
+                prefs.edit().putBoolean("always_show_dolby_tag", value).apply()
+            }
+
+        ''', before=True)
+
+        U = APP + 'ui/screens/SettingsSheet.kt'
+        edit(U, '    val nerdStats by AppSettings.showNerdStats.collectAsStateWithLifecycle()\n',
+             '    val alwaysDolby by AppSettings.alwaysShowDolbyTag.collectAsStateWithLifecycle()\n')
+        edit(U, '            val showNerdStatsTitle = stringResource(R.string.show_nerd_stats)\n',
+             '''            val alwaysDolbyTitle = stringResource(R.string.always_show_dolby_tag)
+                    row(alwaysDolbyTitle, "dolby", "atmos", "badge") {
+                        SettingsRow(
+                            icon = SfIcons.BarChart,
+                            title = alwaysDolbyTitle,
+                            subtitle = stringResource(R.string.always_show_dolby_tag_subtitle),
+                            trailing = {
+                                IosSwitch(
+                                    checked = alwaysDolby,
+                                    onCheckedChange = AppSettings::setAlwaysShowDolbyTag,
+                                )
+                            },
+                            onClick = { AppSettings.setAlwaysShowDolbyTag(!alwaysDolby) },
+                        )
+                    }
+        ''', before=True)
+
+        edit('app/src/main/res/values/strings.xml', '    <string name="show_nerd_stats">',
+             '''<string name="always_show_dolby_tag">Always Show Dolby Atmos tag</string>
+            <string name="always_show_dolby_tag_subtitle">Cosmetic only. Audio is not changed</string>
+        ''', before=True)
+
+        C = UI + 'PlayerControls.kt'
+        edit(C, '''    nerdStats: NerdStats.Snapshot?,
+            modifier: Modifier = Modifier,
+        ) {
+            when {
+        ''', '''        alwaysDolby -> LosslessLabel(
+                    text = "Dolby Atmos",
+                    iconPainter = painterResource(Res.drawable.ic_dolby_atmos),
+                    animated = true,
+                    modifier = modifier,
+                )
+        ''')
+        edit(C, '''    nerdStats: NerdStats.Snapshot?,
+            modifier: Modifier = Modifier,
+        ) {
+        ''', '''    val alwaysDolby by PlayerSettings.alwaysShowDolbyTag.collectAsStateWithLifecycle()
+        ''')
+        PY
+
     - name: Commit patched source
       run: |
         git config user.name "github-actions[bot]"
         git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-        git add sharedUi
-        git diff --cached --quiet || (git commit -m "Show Dolby Atmos badge for Hi-Res Lossless" && git push)
+        git add sharedUi app/src
+        git diff --cached --quiet || (git commit -m "Add Always Show Dolby Atmos tag toggle" && git push)
 
     - name: Set up JDK 17
       uses: actions/setup-java@v4
@@ -46,6 +126,17 @@ jobs:
         java-version: '17'
         distribution: 'temurin'
         cache: gradle
+
+    - name: Restore signing key
+      uses: actions/cache@v4
+      with:
+        path: ~/.android/debug.keystore
+        key: debug-keystore-v1
+
+    - name: Create signing key if missing
+      run: |
+        mkdir -p ~/.android
+        test -f ~/.android/debug.keystore || keytool -genkeypair -keystore ~/.android/debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
 
     - name: Build Dev Debug APK
       run: |
@@ -58,3 +149,9 @@ jobs:
         name: bitchord-dolby-badge
         path: app/build/outputs/apk/dev/debug/*.apk
         if-no-files-found: error
+
+    - name: Publish release for Obtainium
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        gh release create "dolby-${{ github.run_number }}" app/build/outputs/apk/dev/debug/*.apk --repo "$GITHUB_REPOSITORY" --title "Dolby build ${{ github.run_number }}" --notes "Always Show Dolby Atmos tag (cosmetic)"
